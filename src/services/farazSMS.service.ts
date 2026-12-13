@@ -1,29 +1,36 @@
-import request from "request";
+
 import configs from "../configENV";
 
 async function sendSMS(otpCode: string, phone: string) {
-  request.post(
+  const response = await fetch(
+    "https://api.iranpayamak.com/ws/v1/sms/pattern",
     {
-      url: "http://ippanel.com/api/select",
-      body: {
-        op: "pattern",
-        user: configs.farazSMS.username,
-        pass: configs.farazSMS.password,
-        fromNum: configs.farazSMS.formNum,
-        toNum: phone,
-        patternCode: configs.farazSMS.patternCode,
-        inputData: [{ "verification-code": otpCode }],
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Api-Key": configs.farazSMS.apiKey,
       },
-      json: true,
-    },
-    function (error, response, body) {
-      if (!error && response.statusCode === 200) {
-        //YOU‌ CAN‌ CHECK‌ THE‌ RESPONSE‌ AND SEE‌ ERROR‌ OR‌ SUCCESS‌ MESSAGE
-        console.log(response.body);
-      } else {
-        console.log("whatever you want");
-      }
+      body: JSON.stringify({
+        code: configs.farazSMS.patternCode,
+        recipient: phone,
+        attributes: {
+          "verification-code": otpCode,
+        },
+        line_number: configs.farazSMS.formNum,
+        number_format: "english",
+      }),
     }
   );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      `FarazSMS API Error: ${JSON.stringify(result)}`
+    );
+  }
+
+  return result;
 }
+
 export default sendSMS;
